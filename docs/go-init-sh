@@ -1,0 +1,5 @@
+#!/bin/bash
+# Initial setup for Golang server
+go get github.com/jackc/pgx/v5
+go get github.com/go-chi/chi/v5
+go get github.com/joho/godotenv
