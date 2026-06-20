@@ -1,0 +1,23 @@
+
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    container_name: foraging_postgres
+    environment:
+      POSTGRES_DB: foraging_map
+      POSTGRES_USER: foraging
+      POSTGRES_PASSWORD: foraging_dev_password
+    ports:
+      - "5433:5432"
+    volumes:
+      - foraging_pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02_seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U foraging -d foraging_map"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  foraging_pgdata:

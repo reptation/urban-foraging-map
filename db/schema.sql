@@ -1,20 +1,32 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 
-CREATE TYPE access_type AS ENUM (
-  'public',
-  'private',
-  'permission_required',
-  'unknown'
-);
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'access_type') THEN
+    CREATE TYPE access_type AS ENUM (
+      'public',
+      'private',
+      'permission_required',
+      'unknown'
+    );
+  END IF;
+END
+$$;
 
-CREATE TYPE tree_status AS ENUM (
-  'pending',
-  'verified',
-  'hidden',
-  'rejected'
-);
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'tree_status') THEN
+    CREATE TYPE tree_status AS ENUM (
+      'pending',
+      'verified',
+      'hidden',
+      'rejected'
+    );
+  END IF;
+END
+$$;
 
-CREATE TABLE species (
+CREATE TABLE IF NOT EXISTS species (
   id BIGSERIAL PRIMARY KEY,
   common_name TEXT NOT NULL,
   scientific_name TEXT,
@@ -23,7 +35,7 @@ CREATE TABLE species (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
   id BIGSERIAL PRIMARY KEY,
   email TEXT UNIQUE,
   display_name TEXT,
@@ -31,7 +43,7 @@ CREATE TABLE users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE trees (
+CREATE TABLE IF NOT EXISTS trees (
   id BIGSERIAL PRIMARY KEY,
 
   species_id BIGINT REFERENCES species(id),
@@ -66,12 +78,12 @@ CREATE TABLE trees (
   CONSTRAINT valid_longitude CHECK (longitude BETWEEN -180 AND 180)
 );
 
-CREATE INDEX idx_trees_geom ON trees USING GIST (geom);
-CREATE INDEX idx_trees_status ON trees(status);
-CREATE INDEX idx_trees_species_id ON trees(species_id);
-CREATE INDEX idx_trees_common_name ON trees(common_name);
+CREATE INDEX IF NOT EXISTS idx_trees_geom ON trees USING GIST (geom);
+CREATE INDEX IF NOT EXISTS idx_trees_status ON trees(status);
+CREATE INDEX IF NOT EXISTS idx_trees_species_id ON trees(species_id);
+CREATE INDEX IF NOT EXISTS idx_trees_common_name ON trees(common_name);
 
-CREATE TABLE tree_photos (
+CREATE TABLE IF NOT EXISTS tree_photos (
   id BIGSERIAL PRIMARY KEY,
   tree_id BIGINT NOT NULL REFERENCES trees(id) ON DELETE CASCADE,
   uploaded_by BIGINT REFERENCES users(id),
@@ -80,7 +92,7 @@ CREATE TABLE tree_photos (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE observations (
+CREATE TABLE IF NOT EXISTS observations (
   id BIGSERIAL PRIMARY KEY,
   tree_id BIGINT NOT NULL REFERENCES trees(id) ON DELETE CASCADE,
   observed_by BIGINT REFERENCES users(id),
@@ -95,7 +107,7 @@ CREATE TABLE observations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE reports (
+CREATE TABLE IF NOT EXISTS reports (
   id BIGSERIAL PRIMARY KEY,
   tree_id BIGINT NOT NULL REFERENCES trees(id) ON DELETE CASCADE,
   reported_by BIGINT REFERENCES users(id),
@@ -108,7 +120,7 @@ CREATE TABLE reports (
   resolved_at TIMESTAMPTZ
 );
 
-CREATE TABLE moderation_events (
+CREATE TABLE IF NOT EXISTS moderation_events (
   id BIGSERIAL PRIMARY KEY,
   tree_id BIGINT NOT NULL REFERENCES trees(id) ON DELETE CASCADE,
   moderator_id BIGINT REFERENCES users(id),
@@ -127,6 +139,8 @@ BEGIN
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_trees_updated_at ON trees;
 
 CREATE TRIGGER trg_trees_updated_at
 BEFORE UPDATE ON trees
